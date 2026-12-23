@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Rezervasyonlarım · Lab Booking{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Rezervasyonlarım</h1><a class="btn btn-primary" href="/equipment">+ Yeni Rezervasyon</a></div>
+<section class="panel table-responsive">
+  <table class="table">
+    <thead><tr><th>Cihaz / Laboratuvar</th><th>Başlangıç</th><th>Bitiş</th><th>Durum</th><th>İşlem</th></tr></thead>
+    <tbody>
+    {% for booking in bookings %}
+      <tr>
+        <td><strong>{{ booking.equipment_name }}</strong><span class="sub">{{ booking.lab_name }}</span></td>
+        <td>{{ booking.start_time.strftime('%d.%m.%Y %H:%M') }}</td>
+        <td>{{ booking.end_time.strftime('%d.%m.%Y %H:%M') }}</td>
+        <td><span class="status status-{{ booking.status }}">{{ {'confirmed':'Onaylandı', 'cancelled':'İptal edildi', 'completed':'Tamamlandı'}[booking.status] }}</span></td>
+        <td>
+          {% if booking.status == 'confirmed' and booking.start_time > now %}
+            <div class="actions">
+              <details>
+                <summary class="btn btn-sm">Saat Değiştir</summary>
+                <form class="edit-form" method="post" action="/bookings/{{ booking.booking_id }}/edit">{{ csrf() }}
+                  <label>Tarih<input class="form-control" name="date" type="date" value="{{ booking.start_time.date().isoformat() }}" required></label>
+                  <label>Başlangıç<input class="form-control" name="start" type="time" value="{{ booking.start_time.strftime('%H:%M') }}" required></label>
+                  <label>Bitiş<input class="form-control" name="end" type="time" value="{{ booking.end_time.strftime('%H:%M') }}" required></label>
+                  <button class="btn btn-primary btn-sm">Kaydet</button>
+                </form>
+              </details>
+              <form method="post" action="/bookings/{{ booking.booking_id }}/cancel" onsubmit="return confirm('Rezervasyon iptal edilsin mi?')">{{ csrf() }}<button class="btn btn-danger btn-sm">İptal Et</button></form>
+            </div>
+          {% else %}<span class="muted">—</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="5" class="empty">Henüz rezervasyonunuz yok.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

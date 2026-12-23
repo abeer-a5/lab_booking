@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Giriş Yap · Lab Booking{% endblock %}
+{% block content %}
+<div class="auth">
+  <section class="auth-intro">
+    <div class="auth-mark">LB</div>
+    <h1>Laboratuvar cihazlarına<br>kolayca erişin.</h1>
+    <p class="lead">Cihazların uygunluk durumunu inceleyin, rezervasyon oluşturun ve planınızı tek bir yerden yönetin.</p>
+    <ul class="features"><li>Günlük rezervasyon takvimi</li><li>Çakışma kontrolü</li><li>Eğitim ve bakım takibi</li></ul>
+  </section>
+  <section class="panel auth-card">
+    <h2>Giriş Yap</h2>
+    <form method="post">{{ csrf() }}
+      <div class="field"><label for="email">E-posta</label><input class="form-control" id="email" type="email" name="email" autocomplete="email" required></div>
+      <div class="field"><label for="password">Şifre</label><input class="form-control" id="password" type="password" name="password" autocomplete="current-password" required></div>
+      <button class="btn btn-primary btn-block">Giriş Yap</button>
+    </form>
+    <p class="auth-switch">Hesabınız yok mu? <a href="/register">Kayıt Ol</a></p>
+  </section>
+</div>
+{% endblock %}

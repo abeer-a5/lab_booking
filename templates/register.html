@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Kayıt Ol · Lab Booking{% endblock %}
+{% block content %}
+<div class="auth">
+  <section class="auth-intro">
+    <div class="auth-mark">LB</div>
+    <h1>Lab Booking'e katılın.</h1>
+    <p class="lead">Öğrenci hesabınızı oluşturun. Eğitim sertifikanız yönetici tarafından tanımlandıktan sonra cihaz rezervasyonu yapabilirsiniz.</p>
+  </section>
+  <section class="panel auth-card">
+    <h2>Kayıt Ol</h2>
+    <form method="post">{{ csrf() }}
+      <div class="field"><label for="full_name">Ad Soyad</label><input class="form-control" id="full_name" name="full_name" maxlength="80" required></div>
+      <div class="field"><label for="email">E-posta</label><input class="form-control" id="email" type="email" name="email" maxlength="100" required></div>
+      <div class="field"><label for="password">Şifre (en az 8 karakter)</label><input class="form-control" id="password" type="password" name="password" minlength="8" autocomplete="new-password" required></div>
+      <button class="btn btn-primary btn-block">Hesap Oluştur</button>
+    </form>
+    <p class="auth-switch">Zaten hesabınız var mı? <a href="/login">Giriş Yap</a></p>
+  </section>
+</div>
+{% endblock %}

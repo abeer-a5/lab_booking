@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Yönetim Paneli · Lab Booking{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Yönetim Paneli</h1><a class="btn" href="/equipment">Takvime Dön</a></div>
+
+<div class="stats">
+  <div class="stat"><span>Cihazlar</span><strong>{{ devices|length }}</strong></div>
+  <div class="stat"><span>Kullanıcılar</span><strong>{{ users|length }}</strong></div>
+  <div class="stat"><span>Onaylı rezervasyonlar</span><strong>{{ counts.get('confirmed', 0) }}</strong></div>
+  <div class="stat"><span>İptal edilen</span><strong>{{ counts.get('cancelled', 0) }}</strong></div>
+</div>
+<section class="panel section">
+  <h2>Rezervasyon Durumları</h2>
+  {% set total = counts.values()|sum %}
+  {% for status,label in [('confirmed','Onaylandı'),('cancelled','İptal edildi'),('completed','Tamamlandı')] %}
+    <div class="bar-row">
+      <span class="bar-label">{{ label }} ({{ counts.get(status, 0) }})</span>
+      <div class="bar-track"><div class="bar-fill" style="width:{{ (counts.get(status, 0) / total * 100) if total else 0 }}%;min-width:0"></div></div>
+    </div>
+  {% endfor %}
+</section>
+<nav class="admin-nav">
+  <a class="btn" href="#devices">Cihaz Yönetimi</a>
+  <a class="btn" href="#certifications">Sertifika Yönetimi</a>
+  <a class="btn" href="#maintenance">Bakım Yönetimi</a>
+  <a class="btn" href="#reservations">Rezervasyonlar</a>
+</nav>
+
+<section class="panel section" id="devices">
+  <h2>Cihaz Yönetimi</h2>
+  <!-- Yeni cihaz ekleme -->
+  <form class="admin-form" method="post" action="/admin/equipment">{{ csrf() }}
+    <input type="hidden" name="action" value="add">
+    <div><label for="device">Cihaz adı</label><input id="device" class="form-control" name="equipment_name" maxlength="100" required></div>
+    <div><label for="serial">Seri numarası</label><input id="serial" class="form-control" name="serial_no" maxlength="40" required></div>
+    <div><label for="lab">Laboratuvar</label><select id="lab" class="form-select" name="lab_id">{% for lab in labs %}<option value="{{ lab.lab_id }}">{{ lab.lab_name }}</option>{% endfor %}</select></div>
+    <div><label for="device-status">Durum</label><select id="device-status" class="form-select" name="status"><option value="active">Aktif</option><option value="maintenance">Bakımda</option><option value="retired">Kullanım dışı</option></select></div>
+    <button class="btn btn-primary">+ Cihaz Ekle</button>
+  </form>
+  <div class="table-responsive">
+    <table class="table">
+      <thead><tr><th>Cihaz</th><th>Seri No</th><th>Laboratuvar</th><th>Durum</th><th>İşlem</th></tr></thead>
+      <tbody>
+        {% for device in devices %}
+        <tr>
+          <td>{{ device.equipment_name }}</td><td>{{ device.serial_no }}</td><td>{{ device.lab_name }}</td>
+          <td>{{ {'active':'Aktif','maintenance':'Bakımda','retired':'Kullanım dışı'}[device.status] }}</td>
+          <td><div class="actions">
+            <details>
+              <summary class="btn btn-sm">Düzenle</summary>
+              <form class="edit-form inline-edit" method="post" action="/admin/equipment">{{ csrf() }}
+                <input type="hidden" name="action" value="update"><input type="hidden" name="equipment_id" value="{{ device.equipment_id }}">
+                <label>Cihaz adı<input class="form-control" name="equipment_name" value="{{ device.equipment_name }}" maxlength="100" required></label>
+                <label>Seri No<input class="form-control" name="serial_no" value="{{ device.serial_no }}" maxlength="40" required></label>
+                <label>Laboratuvar<select class="form-select" name="lab_id">{% for lab in labs %}<option value="{{ lab.lab_id }}" {{ 'selected' if lab.lab_id == device.lab_id }}>{{ lab.lab_name }}</option>{% endfor %}</select></label>
+                <label>Durum<select class="form-select" name="status">{% for value,label in [('active','Aktif'),('maintenance','Bakımda'),('retired','Kullanım dışı')] %}<option value="{{ value }}" {{ 'selected' if device.status == value }}>{{ label }}</option>{% endfor %}</select></label>
+                <button class="btn btn-sm btn-primary">Kaydet</button>
+              </form>
+            </details>
+            <form method="post" action="/admin/equipment" onsubmit="return confirm('Cihaz silinsin mi?')">{{ csrf() }}
+              <input type="hidden" name="action" value="delete"><input type="hidden" name="equipment_id" value="{{ device.equipment_id }}"><button class="btn btn-sm btn-danger">Sil</button>
+            </form>
+          </div></td>
+        </tr>
+        {% else %}<tr><td colspan="5" class="empty">Cihaz yok.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="info-note">Rezervasyonla ilişkili cihazın silinmesi yabancı anahtar ile engellenir.</p>
+</section>
+
+<section class="panel section" id="certifications">
+  <h2>Sertifika Yönetimi</h2>
+  <form class="admin-form" method="post" action="/admin/certifications">{{ csrf() }}
+    <input type="hidden" name="action" value="add">
+    <div><label for="cert-user">Kullanıcı</label><select class="form-select" id="cert-user" name="user_id" required>{% for user in users %}<option value="{{ user.user_id }}">{{ user.full_name }} ({{ user.email }})</option>{% endfor %}</select></div>
+    <div><label for="cert-device">Cihaz</label><select class="form-select" id="cert-device" name="equipment_id" required>{% for device in devices %}<option value="{{ device.equipment_id }}">{{ device.equipment_name }}</option>{% endfor %}</select></div>
+    <button class="btn btn-primary">Sertifika Ver</button>
+  </form>
+  <div class="table-responsive"><table class="table"><thead><tr><th>Kullanıcı</th><th>Cihaz</th><th>Tarih</th><th>İşlem</th></tr></thead><tbody>
+    {% for cert in certificates %}
+    <tr><td>{{ cert.full_name }}</td><td>{{ cert.equipment_name }}</td><td>{{ cert.certified_at }}</td><td>
+      <form method="post" action="/admin/certifications" onsubmit="return confirm('Sertifika kaldırılsın mı?')">{{ csrf() }}
+        <input type="hidden" name="action" value="delete"><input type="hidden" name="user_id" value="{{ cert.user_id }}"><input type="hidden" name="equipment_id" value="{{ cert.equipment_id }}"><button class="btn btn-sm btn-danger">Kaldır</button>
+      </form></td></tr>
+    {% else %}<tr><td colspan="4" class="empty">Sertifika yok.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="panel section" id="maintenance">
+  <h2>Bakım Yönetimi</h2>
+  <form class="admin-form" method="post" action="/admin/maintenance">{{ csrf() }}
+    <input type="hidden" name="action" value="add">
+    <div><label for="maintenance-device">Cihaz</label><select id="maintenance-device" class="form-select" name="equipment_id" required>{% for device in devices %}<option value="{{ device.equipment_id }}">{{ device.equipment_name }}</option>{% endfor %}</select></div>
+    <div><label for="maintenance-start">Başlangıç</label><input class="form-control" type="datetime-local" id="maintenance-start" name="start_time" required></div>
+    <div><label for="maintenance-end">Bitiş</label><input class="form-control" type="datetime-local" id="maintenance-end" name="end_time" required></div>
+    <div><label for="maintenance-reason">Neden</label><input class="form-control" id="maintenance-reason" name="reason" maxlength="200"></div>
+    <button class="btn btn-primary">Bakım Ekle</button>
+  </form>
+  <div class="table-responsive"><table class="table"><thead><tr><th>Cihaz</th><th>Başlangıç</th><th>Bitiş</th><th>Neden</th><th>İşlem</th></tr></thead><tbody>
+    {% for window in windows %}
+    <tr><td>{{ window.equipment_name }}</td><td>{{ window.start_time.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ window.end_time.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ window.reason or '—' }}</td>
+      <td><div class="actions">
+        <details><summary class="btn btn-sm">Düzenle</summary>
+          <form class="edit-form" method="post" action="/admin/maintenance">{{ csrf() }}
+            <input type="hidden" name="action" value="update"><input type="hidden" name="equipment_id" value="{{ window.equipment_id }}"><input type="hidden" name="window_no" value="{{ window.window_no }}">
+            <label>Başlangıç<input class="form-control" type="datetime-local" name="start_time" value="{{ window.start_time.strftime('%Y-%m-%dT%H:%M') }}" required></label>
+            <label>Bitiş<input class="form-control" type="datetime-local" name="end_time" value="{{ window.end_time.strftime('%Y-%m-%dT%H:%M') }}" required></label>
+            <label>Neden<input class="form-control" name="reason" maxlength="200" value="{{ window.reason or '' }}"></label>
+            <button class="btn btn-sm btn-primary">Kaydet</button>
+          </form>
+        </details>
+        <form method="post" action="/admin/maintenance" onsubmit="return confirm('Bakım kaydı silinsin mi?')">{{ csrf() }}
+          <input type="hidden" name="action" value="delete"><input type="hidden" name="equipment_id" value="{{ window.equipment_id }}"><input type="hidden" name="window_no" value="{{ window.window_no }}"><button class="btn btn-sm btn-danger">Sil</button>
+        </form>
+      </div></td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="empty">Bakım kaydı yok.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="panel section" id="reservations">
+  <h2>Rezervasyonlar</h2>
+  <div class="table-responsive"><table class="table"><thead><tr><th>Kullanıcı</th><th>Cihaz</th><th>Laboratuvar</th><th>Başlangıç</th><th>Bitiş</th><th>Durum</th></tr></thead><tbody>
+  {% for booking in details %}
+    <tr><td>{{ booking.full_name }}</td><td>{{ booking.equipment_name }}</td><td>{{ booking.lab_name }}</td><td>{{ booking.start_time.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ booking.end_time.strftime('%d.%m.%Y %H:%M') }}</td><td><span class="status status-{{ booking.status }}">{{ {'confirmed':'Onaylandı','cancelled':'İptal edildi','completed':'Tamamlandı'}[booking.status] }}</span></td></tr>
+  {% else %}<tr><td colspan="6" class="empty">Rezervasyon bulunamadı.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

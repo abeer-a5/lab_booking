@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Rezervasyon · Lab Booking{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Rezervasyon Takvimi</h1>
+  <form class="board-filters" method="get" action="/equipment">
+    <a class="btn btn-sm" href="{{ url_for('equipment', date=prev_day.isoformat(), lab=lab_id) }}">‹</a>
+    <input class="form-control form-sm" type="date" name="date" value="{{ day.isoformat() }}" aria-label="Takvim tarihi" onchange="this.form.submit()">
+    <a class="btn btn-sm" href="{{ url_for('equipment', date=next_day.isoformat(), lab=lab_id) }}">›</a>
+    <a class="btn btn-sm" href="{{ url_for('equipment', lab=lab_id) }}">Bugün</a>
+    <select class="form-select form-sm" name="lab" aria-label="Laboratuvar" onchange="this.form.submit()">
+      <option value="">Tüm laboratuvarlar</option>
+      {% for lab in labs %}
+        <option value="{{ lab.lab_id }}" {% if lab.lab_id == lab_id %}selected{% endif %}>{{ lab.lab_name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+<div class="board-layout">
+  <section class="panel board">
+    <div class="legend">
+      <span><i class="lg-mine"></i>Rezervasyonum</span>
+      <span><i class="lg-booked"></i>Dolu</span>
+      <span><i class="lg-maint"></i>Bakım</span>
+      <span><i class="lg-free"></i>Boş</span>
+    </div>
+    <div class="calendar-scroll">
+      <div class="calendar-inner">
+        <div class="ruler-row"><div></div><div class="ruler">
+          {% for tick in ticks %}<span style="left:{{ tick.left }}%">{{ tick.label }}</span>{% endfor %}
+        </div></div>
+        {% for lab_name, items in groups.items() %}
+          <h2 class="lab-name">{{ lab_name }}</h2>
+          {% for device in items %}
+          <div class="device-row {{ 'is-down' if device.status != 'active' }}">
+            <div class="device-meta">
+              <strong>{{ device.equipment_name }}</strong><span class="sub">{{ device.serial_no }}</span>
+              {% if device.status == 'active' %}
+                <span class="chip {{ 'chip-ok' if device.certified }}">{{ 'Sertifika mevcut' if device.certified else 'Sertifika gerekli' }}</span>
+              {% endif %}
+            </div>
+            <div class="track" data-equipment="{{ device.equipment_id }}" data-active="{{ 1 if device.status == 'active' else 0 }}">
+              {% for block in device.segments %}
+                <div class="seg seg-{{ block.kind }}" style="left:{{ block.left }}%;width:{{ block.width }}%" title="{{ block.title }}"><span>{{ block.label }}</span></div>
+              {% endfor %}
+              {% if device.status != 'active' %}
+                <div class="down-note">{{ 'Bakımda' if device.status == 'maintenance' else 'Kullanım dışı' }}</div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}<p class="empty">Cihaz bulunamadı.</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+  <aside class="panel book-panel" id="book-panel">
+    <h2>Yeni Rezervasyon</h2>
+    <p class="hint">Takvimde boş bir saate tıklayın veya cihaz ve saatleri seçin.</p>
+    <form method="post" action="/book">{{ csrf() }}
+      <div class="field"><label for="f-eq">Cihaz</label>
+        <select name="equipment_id" id="f-eq" class="form-select" required>
+          <option value="">Cihaz seçin</option>
+          {% for device in devices if device.status == 'active' %}
+            <option value="{{ device.equipment_id }}">{{ device.equipment_name }}{% if not device.certified %} (sertifika gerekli){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field"><label for="f-date">Tarih</label><input class="form-control" name="date" id="f-date" type="date" value="{{ day.isoformat() }}" min="{{ today.isoformat() }}" required></div>
+      <div class="row-2 field">
+        <div><label for="f-start">Başlangıç</label><input class="form-control" name="start" id="f-start" type="time" min="08:00" max="19:30" required></div>
+        <div><label for="f-end">Bitiş</label><input class="form-control" name="end" id="f-end" type="time" min="08:30" max="20:00" required></div>
+      </div>
+      <button class="btn btn-primary btn-block">Rezervasyon Yap</button>
+      <p class="field-hint">Rezervasyon saatleri: 08:00–20:00.</p>
+    </form>
+  </aside>
+</div>
+{% endblock %}

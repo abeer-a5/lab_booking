@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Lab Booking{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ session.get('csrf_token') }}">{% endmacro %}
+<header class="topbar">
+  <div class="shell">
+    <a class="brand" href="/">Lab Booking</a>
+    <nav>
+      {% if session.get('user_id') %}
+        <a href="/equipment" class="{{ 'on' if request.endpoint == 'equipment' }}">Rezervasyon</a>
+        <a href="/bookings" class="{{ 'on' if request.endpoint == 'bookings' }}">Rezervasyonlarım</a>
+        {% if session.get('role') == 'admin' %}
+          <a href="/admin" class="{{ 'on' if request.endpoint == 'admin' }}">Yönetim Paneli</a>
+        {% endif %}
+      {% else %}
+        <a href="/login" class="{{ 'on' if request.endpoint == 'login' }}">Giriş Yap</a>
+        <a href="/register" class="{{ 'on' if request.endpoint == 'register' }}">Kayıt Ol</a>
+      {% endif %}
+    </nav>
+    {% if session.get('user_id') %}
+      <div class="who">
+        <span>{{ session.get('full_name') }} · {{ {'admin':'Yönetici','student':'Öğrenci','researcher':'Araştırmacı'}.get(session.get('role'), '') }}</span>
+        <form method="post" action="/logout">{{ csrf() }}<button class="linklike">Çıkış Yap</button></form>
+      </div>
+    {% endif %}
+  </div>
+</header>
+<main>
+  <div class="shell">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="notice notice-{{ category }}" role="status">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
